@@ -11,8 +11,7 @@
     "crm"
   ],
   "author": {
-    "name": "ConnectMachine",
-    "email": "dev@connectmachine.ai"
+    "name": "ConnectMachine"
   },
   "repository": {
     "type": "git",
