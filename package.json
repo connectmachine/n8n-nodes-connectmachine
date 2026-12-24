@@ -34,7 +34,7 @@
     "n8nNodesApiVersion": 1,
     "strict": true,
     "credentials": [
-      "dist/credentials/ConnectMachineApi.credentials.js"
+      "dist/credentials/ConnectMachineOAuth2Api.credentials.js"
     ],
     "nodes": [
       "dist/nodes/ConnectMachine/ConnectMachine.node.js"

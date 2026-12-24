@@ -27,10 +27,10 @@ The node can also be used as a tool by n8n AI agents.
 
 ## Credentials
 
-1. Sign in at [licenses.connectmachine.ai/mcp/auth](https://licenses.connectmachine.ai/mcp/auth) with your ConnectMachine account and copy your key.
-2. In n8n, create a **ConnectMachine API** credential and paste the key into **API Key**.
+1. In n8n, create a **ConnectMachine OAuth2 API** credential.
+2. Click **Connect my account** and sign in with your ConnectMachine account.
 
-n8n checks the key when you save the credential. Every request runs as the signed-in ConnectMachine user.
+n8n registers itself with ConnectMachine automatically, so there is no key or client ID to copy. Every request runs as the signed-in ConnectMachine user, and n8n renews the sign-in on its own.
 
 ## Compatibility
 

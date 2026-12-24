@@ -12,7 +12,7 @@ export async function keepLocation(
 	requestOptions: IHttpRequestOptions,
 ): Promise<IHttpRequestOptions> {
 	const contactId = this.getNodeParameter('contactId') as string;
-	const current = (await this.helpers.httpRequestWithAuthentication.call(this, 'connectMachineApi', {
+	const current = (await this.helpers.httpRequestWithAuthentication.call(this, 'connectMachineOAuth2Api', {
 		method: 'GET',
 		baseURL: 'https://api.connectmachine.ai/api/v1',
 		url: `/contacts/${encodeURIComponent(contactId)}`,

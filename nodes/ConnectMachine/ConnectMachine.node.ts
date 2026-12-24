@@ -17,7 +17,7 @@ export class ConnectMachine implements INodeType {
 		usableAsTool: true,
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
-		credentials: [{ name: 'connectMachineApi', required: true }],
+		credentials: [{ name: 'connectMachineOAuth2Api', required: true }],
 		requestDefaults: {
 			baseURL: 'https://api.connectmachine.ai/api/v1',
 			headers: {
