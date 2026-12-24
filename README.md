@@ -32,6 +32,10 @@ The node can also be used as a tool by n8n AI agents.
 
 n8n registers itself with ConnectMachine automatically, so there is no key or client ID to copy. Every request runs as the signed-in ConnectMachine user, and n8n renews the sign-in on its own.
 
+## Workflow template
+
+[`templates/chat-with-connectmachine-network.json`](templates/chat-with-connectmachine-network.json) is an AI agent you can chat with about the people you've met. It uses n8n's built-in **MCP Client Tool** with the ConnectMachine MCP server (`https://mcp.connectmachine.ai/mcp`), so it works without installing this node. Import it in n8n (**Workflows → Import from file**) and follow the setup note on the canvas.
+
 ## Compatibility
 
 Requires n8n 2.46.1 or later.

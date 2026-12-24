@@ -1,0 +1,178 @@
+{
+  "name": "Chat with your ConnectMachine network using AI and MCP",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Chat with your ConnectMachine network\n\nAsk questions about the people you've met and update your contacts in plain language. The AI agent uses the **ConnectMachine MCP server** to search, create and update contacts, add the events where you met people, and organize them into networks.\n\n### How it works\n1. **Chat Trigger** receives your message.\n2. **AI Agent** decides which ConnectMachine tools to call.\n3. **ConnectMachine MCP** connects to `https://mcp.connectmachine.ai/mcp` and runs the tools as you.\n4. **Simple Memory** keeps the conversation context.\n\n### Setup (about 2 minutes)\n1. Open **Anthropic Chat Model** and add your Anthropic API credential (or swap in another chat model).\n2. Open **ConnectMachine MCP**, create an **MCP OAuth2 API** credential, set **Server URL** to `https://mcp.connectmachine.ai/mcp` and click **Connect**. Sign in with your ConnectMachine account; n8n registers itself automatically, so there is no key to copy.\n3. Click **Open chat** and try:\n   - \"Who did I meet at Web Summit?\"\n   - \"Add Jane Doe, VP Sales at Acme, jane@acme.com, to my Investors network\"\n   - \"Tag everyone from Acme with the event CES 2026\"\n\nDon't have an account? Get one at [connectmachine.ai](https://connectmachine.ai).",
+        "height": 700,
+        "width": 460,
+        "color": 4
+      },
+      "id": "n-note",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -512,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### ConnectMachine MCP\nServer URL: `https://mcp.connectmachine.ai/mcp`\nAuthentication: **MCP OAuth2 API**, then **Connect**.\n\nKeep \"Tools to Include\" on **All**, or pick only the tools you want the agent to use.",
+        "height": 200,
+        "width": 300,
+        "color": 7
+      },
+      "id": "n-note2",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        660,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "n-chat",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "ccccd0be-11d8-430a-b72f-2077e59e6f09"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a networking assistant connected to the user's ConnectMachine account through the ConnectMachine tools.\n\n- Use the tools to answer questions about the people the user has met: who they are, where and when they met, their company and role, their networks and events.\n- Before updating, deleting or tagging a contact by name, call find_contact first. If it is ambiguous, ask the user which person they mean. Never guess.\n- Confirm before deleting anything.\n- If a tool result includes message_for_user, show that text to the user exactly as written.\n- Keep answers short and list people as name, company, role."
+        }
+      },
+      "id": "n-agent",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        256,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5-5",
+          "cachedResultName": "Claude Sonnet 5.5"
+        },
+        "options": {}
+      },
+      "id": "n-model",
+      "name": "Anthropic Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        160,
+        240
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "n-mem",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        320,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://mcp.connectmachine.ai/mcp",
+        "serverTransport": "httpStreamable",
+        "authentication": "mcpOAuth2Api",
+        "include": "all",
+        "options": {}
+      },
+      "id": "n-mcp",
+      "name": "ConnectMachine MCP",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        240
+      ],
+      "credentials": {
+        "mcpOAuth2Api": {
+          "id": "",
+          "name": "ConnectMachine MCP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ConnectMachine MCP": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
