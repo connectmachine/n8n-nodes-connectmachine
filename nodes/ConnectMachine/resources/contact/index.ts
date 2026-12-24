@@ -67,7 +67,7 @@ export const contactDescription: INodeProperties[] = [
 				action: 'Create a contact',
 				description: 'Create a new contact',
 				routing: {
-					request: { method: 'POST', url: '/contacts', body: { joined_via: 'n8n' } },
+					request: { method: 'POST', url: '/contacts', body: { joined_via: 'ai' } },
 					output: { postReceive: [unwrapData] },
 				},
 			},
@@ -94,7 +94,7 @@ export const contactDescription: INodeProperties[] = [
 				action: 'Get many contacts',
 				description: 'List or search contacts',
 				routing: {
-					request: { method: 'GET', url: '/contacts', qs: { page: 1 } },
+					request: { method: 'GET', url: '/contacts' },
 					output: { postReceive: [unwrapData] },
 				},
 			},
@@ -238,20 +238,8 @@ export const contactDescription: INodeProperties[] = [
 		default: false,
 		description: 'Whether to return all results or only up to a given limit',
 		displayOptions: forContact(['getAll']),
-		routing: {
-			send: { paginate: '={{ $value }}' },
-			operations: {
-				pagination: {
-					type: 'generic',
-					properties: {
-						continue:
-							'={{ $response.body.pagination.current_page < $response.body.pagination.last_page }}',
-						request: { qs: { page: '={{ $response.body.pagination.current_page + 1 }}' } },
-					},
-				},
-			},
-		},
 	},
+	// Without "limit" the API returns every matching contact in one response.
 	{
 		displayName: 'Limit',
 		name: 'limit',
