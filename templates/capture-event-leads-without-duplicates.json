@@ -1,0 +1,380 @@
+{
+  "name": "Capture event leads in ConnectMachine without duplicates",
+  "nodes": [
+    {
+      "id": "note0",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -700,
+        -320
+      ],
+      "parameters": {
+        "content": "## Capture event leads in ConnectMachine without duplicates\n\n### How it works\nThis workflow helps people who collect leads at events, booths or meetups. A visitor fills in the n8n form with their name, email and company. The workflow cleans the input, then searches your ConnectMachine contacts for the same email address through the ConnectMachine MCP server. If the person already exists, it updates their company, role and notes and tags them with the event. Otherwise it creates a new contact with the email, phone and event. Matching on email means a second submission from the same person updates one contact instead of creating a duplicate. Empty form fields never overwrite existing data, and a new phone number is added next to the ones already saved.\n\n### Setup\n1. Open **Search contacts by email** and create an **MCP OAuth2 API** credential. Set **Server URL** to `https://mcp.connectmachine.ai/mcp`, click **Connect** and sign in with your ConnectMachine account. Select the same credential in the other two ConnectMachine nodes.\n2. In **Set event details**, enter the event name. Optionally add a network ID; leave it empty to use your default network.\n3. Publish the workflow, open the form URL from **Event lead form**, and send a test lead. Check it in ConnectMachine, then submit the same email again to confirm it updates instead of duplicating.\n\nTested on n8n 2.50.20 with the built-in MCP Client node; no community nodes needed.\n\n### Customization\nAdd fields to the form and map them in **Create contact** and **Update contact**.",
+        "width": 520,
+        "height": 760,
+        "color": 1
+      }
+    },
+    {
+      "id": "note1",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        -160
+      ],
+      "parameters": {
+        "content": "## Collect and clean the lead\nThe form collects the lead. The event name comes from the settings node. Emails are trimmed and lowercased so matching is reliable.",
+        "width": 700,
+        "height": 360,
+        "color": 7
+      }
+    },
+    {
+      "id": "note2",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        -160
+      ],
+      "parameters": {
+        "content": "## Find an existing contact\nSearches ConnectMachine and keeps only a contact whose email matches exactly.",
+        "width": 460,
+        "height": 360,
+        "color": 7
+      }
+    },
+    {
+      "id": "note3",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        -260
+      ],
+      "parameters": {
+        "content": "## Update or create\nExisting contacts get the new details and the event tag. New people are created with email, phone and event.",
+        "width": 420,
+        "height": 560,
+        "color": 7
+      }
+    },
+    {
+      "id": "form",
+      "name": "Event lead form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        -80,
+        0
+      ],
+      "parameters": {
+        "formTitle": "Stay in touch",
+        "formDescription": "Leave your details and we will follow up after the event.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "First name",
+              "fieldName": "first_name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Last name",
+              "fieldName": "last_name"
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldName": "email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company",
+              "fieldName": "company"
+            },
+            {
+              "fieldLabel": "Job title",
+              "fieldName": "job_title"
+            },
+            {
+              "fieldLabel": "Phone",
+              "fieldName": "phone"
+            },
+            {
+              "fieldLabel": "Notes",
+              "fieldName": "notes",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "cfg",
+      "name": "Set event details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        140,
+        0
+      ],
+      "parameters": {
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "event_name",
+              "value": "Your Event 2026",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "network_id",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "clean",
+      "name": "Clean up the lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const j = $json;\nconst pick = (...keys) => String(keys.map(k => j[k]).find(v => v !== undefined && v !== null) ?? '').trim();\nconst lead = {\n  first_name: pick('first_name', 'First name'),\n  last_name: pick('last_name', 'Last name'),\n  email: pick('email', 'Email').toLowerCase(),\n  company: pick('company', 'Company'),\n  job_title: pick('job_title', 'Job title'),\n  phone: pick('phone', 'Phone'),\n  notes: pick('notes', 'Notes'),\n  event_name: pick('event_name'),\n  network_id: pick('network_id'),\n};\nif (!lead.first_name || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(lead.email)) {\n  throw new Error('A lead needs a first name and a valid email address.');\n}\nreturn { json: lead };"
+      }
+    },
+    {
+      "id": "search",
+      "name": "Search contacts by email",
+      "type": "@n8n/n8n-nodes-langchain.mcpClient",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        0
+      ],
+      "parameters": {
+        "serverTransport": "httpStreamable",
+        "endpointUrl": "https://mcp.connectmachine.ai/mcp",
+        "authentication": "mcpOAuth2Api",
+        "tool": {
+          "__rl": true,
+          "mode": "id",
+          "value": "search_contacts"
+        },
+        "inputMode": "json",
+        "jsonInput": "={{ JSON.stringify({ query: $json.email, limit: 25 }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "mcpOAuth2Api": {
+          "id": "",
+          "name": "ConnectMachine MCP"
+        }
+      }
+    },
+    {
+      "id": "match",
+      "name": "Keep exact email match",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const lead = $('Clean up the lead').item.json;\nconst result = $json.structuredContent ?? $json;\nconst contacts = Array.isArray(result.data) ? result.data : [];\nconst match = contacts.find(c => (c.infos || []).some(i => i.type === 'email' && String(i.value).trim().toLowerCase() === lead.email));\nconst digits = (v) => String(v).replace(/[^\\d+]/g, '');\nconst phones = match ? (match.infos || []).filter(i => i.type === 'phone').map(i => ({ value: i.value, label: i.label || 'Mobile' })) : [];\n// update_contact replaces the whole phone list, so only send one when there is a new number to add.\nconst newPhone = lead.phone && !phones.some(p => digits(p.value) === digits(lead.phone));\nreturn { json: { ...lead, contact_id: match ? match.id : '', phones_after_update: newPhone ? [...phones, { value: lead.phone, label: 'Mobile' }] : null } };"
+      }
+    },
+    {
+      "id": "if",
+      "name": "Already in ConnectMachine?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1160,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.contact_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "update",
+      "name": "Update contact",
+      "type": "@n8n/n8n-nodes-langchain.mcpClient",
+      "typeVersion": 1.1,
+      "position": [
+        1380,
+        -120
+      ],
+      "parameters": {
+        "serverTransport": "httpStreamable",
+        "endpointUrl": "https://mcp.connectmachine.ai/mcp",
+        "authentication": "mcpOAuth2Api",
+        "tool": {
+          "__rl": true,
+          "mode": "id",
+          "value": "update_contact"
+        },
+        "inputMode": "json",
+        "jsonInput": "={{ JSON.stringify({ contact_id: $json.contact_id, company: $json.company, job_title: $json.job_title, notes: $json.notes, add_events: [$json.event_name], ...($json.phones_after_update ? { phones: $json.phones_after_update } : {}) }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "mcpOAuth2Api": {
+          "id": "",
+          "name": "ConnectMachine MCP"
+        }
+      }
+    },
+    {
+      "id": "create",
+      "name": "Create contact",
+      "type": "@n8n/n8n-nodes-langchain.mcpClient",
+      "typeVersion": 1.1,
+      "position": [
+        1380,
+        120
+      ],
+      "parameters": {
+        "serverTransport": "httpStreamable",
+        "endpointUrl": "https://mcp.connectmachine.ai/mcp",
+        "authentication": "mcpOAuth2Api",
+        "tool": {
+          "__rl": true,
+          "mode": "id",
+          "value": "create_contact"
+        },
+        "inputMode": "json",
+        "jsonInput": "={{ JSON.stringify({ first_name: $json.first_name, last_name: $json.last_name, company: $json.company, job_title: $json.job_title, notes: $json.notes, network_id: $json.network_id, emails: [{ value: $json.email, label: \"Work\" }], ...($json.phone ? { phones: [{ value: $json.phone, label: \"Mobile\" }] } : {}), events: [$json.event_name] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "mcpOAuth2Api": {
+          "id": "",
+          "name": "ConnectMachine MCP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Event lead form": {
+      "main": [
+        [
+          {
+            "node": "Set event details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set event details": {
+      "main": [
+        [
+          {
+            "node": "Clean up the lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean up the lead": {
+      "main": [
+        [
+          {
+            "node": "Search contacts by email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search contacts by email": {
+      "main": [
+        [
+          {
+            "node": "Keep exact email match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep exact email match": {
+      "main": [
+        [
+          {
+            "node": "Already in ConnectMachine?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already in ConnectMachine?": {
+      "main": [
+        [
+          {
+            "node": "Update contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
